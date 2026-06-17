@@ -14418,21 +14418,23 @@ bool CvGame::CopyModDataToMPMP(const char* szModFolder, const char* szId, const 
 
 	pLog->Msg(CvString::format("Path to \"My Documents\" folder: %s", strPath));
 
-	CvString strModsPath = CvString::format("%s\\My Games\\Sid Meier's Civilization 5\\MODS\\%s", strPath, szModFolder);
-	pLog->Msg(CvString::format("Path to the mod's folder: %s", strModsPath.c_str()));
+	CvString strModsRoot = CvString::format("%s\\My Games\\Sid Meier's Civilization 5\\MODS", strPath);
+	pLog->Msg(CvString::format("Searching for the mod under: %s", strModsRoot.c_str()));
 
-	// Check mod folder for correct mod, which has the correct id and version in its .modinfo
-	CvString strTemp = GetModFromIdAndVersion(strModsPath, szModFolder, szId, szVersion);
-	if (strTemp.size() == 0)
+	// Find the actual mod folder by matching the id + version in its .modinfo.
+	// GetModFromIdAndVersion scans the subdirectories of the given root, so it must be
+	// passed the MODS root (not MODS\<name>); this also handles unconventionally named folders.
+	CvString strModFolderPath = GetModFromIdAndVersion(strModsRoot, szModFolder, szId, szVersion);
+	if (strModFolderPath.size() == 0)
 	{
 		pLog->Msg("Copying mod failed: Folder Not Found");
-		pLog->Msg(strTemp);
 		pLog->Msg("--------------------------------------------------------------------------------");
 		return false;
 	}
+	pLog->Msg(CvString::format("Found the mod's folder: %s", strModFolderPath.c_str()));
 
 	// Check if the folder exists
-	DWORD ftyp = GetFileAttributesA(strModsPath.c_str());
+	DWORD ftyp = GetFileAttributesA(strModFolderPath.c_str());
 	if (ftyp == INVALID_FILE_ATTRIBUTES)
 	{
 		pLog->Msg("Mod's path does not exist, aborting...");
@@ -14445,7 +14447,7 @@ bool CvGame::CopyModDataToMPMP(const char* szModFolder, const char* szId, const 
 	CreateDirectory(strDLCPath, NULL);
 
 	// Copy the mod's files into the new folder
-	int iRC = CopyModFiles(strModsPath, strDLCPath, "");
+	int iRC = CopyModFiles(strModFolderPath, strDLCPath, "");
 	if (iRC)
 	{
 		pLog->Msg(CvString::format("Copying mod failed with Error %d", iRC));
