@@ -8819,7 +8819,7 @@ void CvPlayer::DoLiberatePlayer(PlayerTypes ePlayer, int iOldCityID, bool bForce
 			}
 
 			// Resurrected civ becomes a vassal of the resurrector, if possible
-			if (kLiberatedTeam.GetLiberatedByTeam() != eConquerorTeam && !IsVassalOfSomeone())
+			if (kLiberatedTeam.GetLiberatedByTeam() != eConquerorTeam && !IsVassalOfSomeone() && !GC.getGame().isOption(GAMEOPTION_NO_VOLUNTARY_VASSALAGE))
 			{
 				if (!kLiberatedTeam.IsVassal(getTeam()))
 				{
