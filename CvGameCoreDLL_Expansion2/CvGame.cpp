@@ -14711,8 +14711,11 @@ CvString CvGame::GetModFromIdAndVersion(const string& refcstrRootDirectory, cons
 	HANDLE hFile = ::FindFirstFile(strPattern.c_str(), &FileInformation); // Handle to directory
 	if (hFile != INVALID_HANDLE_VALUE)
 	{
-		tr1::regex idRegex("id\\s*=\\s*[\"']([^\"']+)[\"']", tr1::regex_constants::icase);
-		tr1::regex verRegex("version\\s*=\\s*[\"']([^\"']+)[\"']", tr1::regex_constants::icase);
+		// Match the opening <Mod ...> tag so id/version are read from its attributes
+		// only, never from the XML prolog (<?xml version="1.0"?>) or child elements.
+		tr1::regex modTagRegex("<Mod\\b([^>]*)>", tr1::regex_constants::icase);
+		tr1::regex idRegex("\\bid\\s*=\\s*[\"']([^\"']+)[\"']", tr1::regex_constants::icase);
+		tr1::regex verRegex("\\bversion\\s*=\\s*[\"']([^\"']+)[\"']", tr1::regex_constants::icase);
 		do
 		{
 			string cName = FileInformation.cFileName;
@@ -14734,18 +14737,23 @@ CvString CvGame::GetModFromIdAndVersion(const string& refcstrRootDirectory, cons
 
 						tr1::smatch idMatch;
 						tr1::smatch verMatch;
+						tr1::smatch modTagMatch;
 
-						// Run regex over the entire header chunk globally, ignoring manual line tracking entirely
-						if (tr1::regex_search(fileContent, idMatch, idRegex) && tr1::regex_search(fileContent, verMatch, verRegex))
+						// Extract id/version from the <Mod ...> tag attributes only.
+						if (tr1::regex_search(fileContent, modTagMatch, modTagRegex))
 						{
-							string strModId = idMatch[1].str();
-							string strModVersion = verMatch[1].str();
-
-							if (_stricmp(id.c_str(), strModId.c_str()) == 0 && _stricmp(version.c_str(), strModVersion.c_str()) == 0)
+							string strModTag = modTagMatch[1].str();
+							if (tr1::regex_search(strModTag, idMatch, idRegex) && tr1::regex_search(strModTag, verMatch, verRegex))
 							{
-								::FindClose(hModInfoFile);
-								::FindClose(hFile);
-								return strFolderPath; // Safe match found!
+								string strModId = idMatch[1].str();
+								string strModVersion = verMatch[1].str();
+
+								if (_stricmp(id.c_str(), strModId.c_str()) == 0 && _stricmp(version.c_str(), strModVersion.c_str()) == 0)
+								{
+									::FindClose(hModInfoFile);
+									::FindClose(hFile);
+									return strFolderPath; // Safe match found!
+								}
 							}
 						}
 						::FindClose(hModInfoFile);
